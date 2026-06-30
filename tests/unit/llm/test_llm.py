@@ -14,7 +14,7 @@ from openhands.core.exceptions import LLMNoResponseError, OperationCancelled
 from openhands.core.message import Message, TextContent
 from openhands.llm.async_llm import AsyncLLM
 from openhands.llm.llm import LLM
-from openhands.llm.metrics import Metrics, TokenUsage
+from openhands.llm.metrics import Metrics, ResponseLatency, TokenUsage
 from openhands.llm.streaming_llm import StreamingLLM
 
 
@@ -123,6 +123,19 @@ def test_metrics_merge_accumulated_token_usage():
     assert len(token_usages) == 2
     assert token_usages[0]['response_id'] == 'response-1'
     assert token_usages[1]['response_id'] == 'response-2'
+
+
+def test_response_latency_timestamp_is_optional_and_serialized():
+    metrics = Metrics(model_name='test-model')
+    timestamp = '2026-01-01T00:00:00+00:00'
+
+    metrics.add_response_latency(1.5, 'response-1', timestamp=timestamp)
+
+    latency = metrics.get()['response_latencies'][0]
+    assert latency['timestamp'] == timestamp
+    assert ResponseLatency(
+        model='test-model', latency=1.0, response_id='legacy-response'
+    ).timestamp == ''
 
 
 @patch('openhands.llm.llm.litellm.get_model_info')
